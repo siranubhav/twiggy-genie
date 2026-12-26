@@ -1,4 +1,4 @@
-"""Health check: proves the app is up and can really reach the database."""
+"""/ping says the app is awake. /health also proves it can reach the database."""
 
 import logging
 from typing import Annotated
@@ -12,6 +12,13 @@ from app.db import get_db
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+
+# HEAD too, because many uptime monitors send HEAD instead of GET.
+@router.api_route("/ping", methods=["GET", "HEAD"], include_in_schema=False)
+async def ping() -> dict[str, str]:
+    """For Render and the uptime monitor. Never use the database here, so Neon can sleep."""
+    return {"status": "ok"}
 
 
 @router.get("/health")

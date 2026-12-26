@@ -1,11 +1,35 @@
+import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 
-from app.db import get_db
+from app.db import engine, get_db
 from app.main import app
 
 client = TestClient(app)
+
+
+@pytest.fixture
+def database_uses():
+    """Collects one entry each time the app takes a database connection."""
+    uses = []
+
+    def record(*_):
+        uses.append(1)
+
+    event.listen(engine, "checkout", record)
+    yield uses
+    event.remove(engine, "checkout", record)
+
+
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+def test_ping_never_touches_the_database(database_uses, method):
+    assert client.request(method, "/ping").status_code == 200
+    assert database_uses == []
+
+    # Proves the counter works: /health does use the database.
+    client.get("/health")
+    assert len(database_uses) == 1
 
 
 def test_health_reaches_the_database():
