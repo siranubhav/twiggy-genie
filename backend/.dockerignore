@@ -1,0 +1,7 @@
+.venv
+.pgtest
+**/__pycache__
+.pytest_cache
+tests
+evals
+.env*

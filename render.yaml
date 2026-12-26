@@ -1,0 +1,17 @@
+# Render Blueprint for the backend.
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: docker
+    region: singapore # next to the Neon database. This can't be changed later.
+    plan: starter # stays awake. The free plan sleeps after 15 idle minutes.
+    rootDir: backend
+    # No healthCheckPath on purpose. Render would call it every few seconds, and /health queries
+    # the database, so Neon could never sleep and its free monthly hours would run out.
+    envVars:
+      - key: DATABASE_URL
+        sync: false # typed into the dashboard, never stored in git
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: ORDER_STEP_SECONDS
+        value: "20"
