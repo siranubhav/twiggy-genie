@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from sqlalchemy import DateTime, ForeignKey, String
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from app.guardrails import Diner
@@ -79,3 +79,62 @@ class Token(Base):
     token_hash: Mapped[str] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     expires_at: Mapped[datetime]
+
+
+class Cart(Base):
+    """One per user, for one restaurant. The row exists only while the cart has items."""
+
+    __tablename__ = "carts"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
+
+
+class CartItem(Base):
+    __tablename__ = "cart_items"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("carts.user_id", ondelete="CASCADE"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    quantity: Mapped[int]
+
+
+class Confirmation(Base):
+    """Created by a preview. Allows exactly one order, for this user and this exact cart."""
+
+    __tablename__ = "confirmations"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    snapshot: Mapped[dict] = mapped_column(JSONB)
+    expires_at: Mapped[datetime]
+    used_at: Mapped[datetime | None]
+
+
+class Order(Base):
+    __tablename__ = "orders"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    # unique: even if our code had a bug, the database would refuse a second order
+    confirmation_id: Mapped[str] = mapped_column(ForeignKey("confirmations.id"), unique=True)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
+    restaurant_name: Mapped[str]
+    address: Mapped[str]
+    total: Mapped[int]
+    eta_minutes: Mapped[int]
+    placed_at: Mapped[datetime]
+    cancelled_at: Mapped[datetime | None]
+
+    items: Mapped[list["OrderItem"]] = relationship(order_by="OrderItem.dish_id")
+
+
+class OrderItem(Base):
+    """Name and price are copied, so later menu changes don't rewrite old orders."""
+
+    __tablename__ = "order_items"
+
+    order_id: Mapped[str] = mapped_column(ForeignKey("orders.id"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    name: Mapped[str]
+    price: Mapped[int]
+    quantity: Mapped[int]

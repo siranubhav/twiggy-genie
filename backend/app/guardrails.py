@@ -25,6 +25,9 @@ CITY_CENTRES: dict[str, tuple[float, float]] = {
 }
 SPEED_KMPH = 25
 
+MAX_QUANTITY = 20  # per dish
+HIGH_VALUE_LIMIT = 2000  # rupees
+
 # Which dish types each diet may eat. Jain has one more check, in check_dish.
 ALLOWED_VEG_TYPES: dict[str, set[str]] = {
     "veg": {"veg"},
@@ -123,3 +126,13 @@ def travel_minutes(restaurant, city: str) -> int:
     )
     distance_km = 2 * 6371 * math.asin(math.sqrt(a))
     return math.ceil(distance_km / SPEED_KMPH * 60)
+
+
+def high_value_reason(total: int, budget: int | None) -> str | None:
+    """Return why this total needs a second, separate yes, or None if it does not."""
+    reasons = []
+    if total > HIGH_VALUE_LIMIT:
+        reasons.append(f"above ₹{HIGH_VALUE_LIMIT}")
+    if budget is not None and total > budget:
+        reasons.append(f"above your budget of ₹{budget}")
+    return f"The total ₹{total} is {' and '.join(reasons)}" if reasons else None

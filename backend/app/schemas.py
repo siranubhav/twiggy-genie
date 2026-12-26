@@ -1,6 +1,7 @@
 """Typed inputs and outputs, shared by the REST API and the MCP tools."""
 
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, EmailStr, Field
 
@@ -125,3 +126,59 @@ class ProfilePatch(BaseModel):
     city: City = "Pune"
     address: Annotated[str, Field(min_length=1, max_length=300)] = ""
     budget: Budget | None = None
+
+
+class AddToCartIn(BaseModel):
+    dish_id: str
+    quantity: int = 1
+    mode: Literal["add", "set"] = Field("add", description="add: this many more. set: exactly this many, 0 removes")
+    exclude_allergens: list[str] = []
+
+
+class LineItem(BaseModel):
+    dish_id: str
+    name: str
+    quantity: int
+    unit_price: int
+    line_total: int
+
+
+class CartOut(BaseModel):
+    restaurant_id: str | None
+    restaurant_name: str | None
+    items: list[LineItem]
+    total: int
+    eta_minutes: int | None
+    problems: list[str] = Field(description="Reasons this cart can't be ordered now")
+
+
+class PreviewOut(BaseModel):
+    confirmation_id: str
+    expires_at: datetime
+    restaurant_name: str
+    items: list[LineItem]
+    total: int
+    eta_minutes: int
+    address: str
+    needs_extra_confirmation: bool
+    extra_confirmation_reason: str | None
+
+
+class PlaceOrderIn(BaseModel):
+    confirmation_id: str
+    confirm_high_value: bool = False
+
+
+OrderStatus = Literal["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]
+
+
+class OrderOut(BaseModel):
+    order_id: str
+    status: OrderStatus
+    can_cancel: bool
+    restaurant_name: str
+    items: list[LineItem]
+    total: int
+    eta_minutes: int
+    address: str
+    placed_at: datetime

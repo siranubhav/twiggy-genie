@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str  # no default, so the app refuses to start without it
+    order_step_seconds: int = Field(20, gt=0)  # how long an order stays in each status
 
     @field_validator("database_url")
     @classmethod

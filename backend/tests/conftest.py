@@ -3,6 +3,7 @@
 import os
 
 # This must run before anything imports app.db.
+os.environ["ORDER_STEP_SECONDS"] = "20"
 os.environ["DATABASE_URL"] = os.environ.get(
     "TEST_DATABASE_URL", "postgresql://twiggy@127.0.0.1:55432/postgres"
 )
