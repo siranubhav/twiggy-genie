@@ -1,0 +1,26 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Frontend
+node_modules/
+dist/
+.vercel/
+
+# Editors, OS and local tool settings
+.vscode/
+.idea/
+.DS_Store
+.claude/settings.local.json
+
+# Private notes: kept on this machine only
+/CLAUDE.md
+/docs/WALKTHROUGH.md
+/docs/NOTES.md
