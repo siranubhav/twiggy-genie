@@ -24,3 +24,6 @@ dist/
 /CLAUDE.md
 /docs/WALKTHROUGH.md
 /docs/NOTES.md
+
+# Local test database
+.pgtest/
