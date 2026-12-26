@@ -35,7 +35,7 @@ def test_rows_match_the_source_file(db):
         assert {key: getattr(stored[raw["id"]], key) for key in raw} == raw
 
 
-# Counted separately from the dataset when the project was planned (CLAUDE.md, section 7).
+# Counted separately from the dataset when the project was planned.
 @pytest.mark.parametrize("min_spice, expected", [(3, 11), (4, 6)])
 def test_intent_1_finds_the_known_number_of_dishes(db, min_spice, expected):
     result = search(

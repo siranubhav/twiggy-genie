@@ -4,7 +4,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, joinedload
 
-from app.guardrails import MAX_QUANTITY, check_dish, check_restaurant, travel_minutes
+from app.guardrails import MAX_QUANTITY, check_city, check_dish, check_open, travel_minutes
 from app.models import Cart, CartItem, Dish, User
 from app.schemas import AddToCartIn, CartOut, LineItem
 from app.services.catalogue import combined_allergens
@@ -54,20 +54,23 @@ def find_blocks(user: User, lines: list[Line]) -> list:
     """Everything that stops this cart from being ordered right now."""
     if not lines:
         return []
-    blocks = [check_restaurant(lines[0][0].restaurant, user.city)]
+    restaurant = lines[0][0].restaurant
+    blocks = [check_city(restaurant, user.city), check_open(restaurant)]
     blocks += [check_dish(dish, user.diet, user.allergens) for dish, _ in lines]
     return [block for block in blocks if block]
 
 
 def _cart_out(user: User, lines: list[Line]) -> CartOut:
     restaurant = lines[0][0].restaurant if lines else None
+    too_far = check_city(restaurant, user.city) if restaurant else None
     return CartOut(
         restaurant_id=restaurant.id if restaurant else None,
         restaurant_name=restaurant.name if restaurant else None,
         items=line_items(lines),
         total=cart_total(lines),
         # A delivery time from another city would be meaningless.
-        eta_minutes=cart_eta(lines, user.city) if restaurant and restaurant.city == user.city else None,
+        eta_minutes=cart_eta(lines, user.city) if restaurant and not too_far else None,
+        outside_delivery_area=too_far is not None,
         problems=[block.message for block in find_blocks(user, lines)],
     )
 
@@ -100,7 +103,8 @@ def add_to_cart(db: Session, user: User, data: AddToCartIn) -> CartOut:
         if set(in_cart) <= {dish.id}:
             clear_cart(db, user)
     else:
-        block = check_restaurant(dish.restaurant, user.city) or check_dish(dish, user.diet, allergens)
+        # Another city is allowed here: the result carries an outside_delivery_area warning.
+        block = check_open(dish.restaurant) or check_dish(dish, user.diet, allergens)
         if block:
             raise ShopError(block.code, block.message)
         if lines and lines[0][0].restaurant_id != dish.restaurant_id:

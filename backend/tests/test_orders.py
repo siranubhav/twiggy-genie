@@ -97,7 +97,7 @@ def pick(db, *conditions, city="Bengaluru", is_open=True):
 
 def test_add_set_and_remove(shopper):
     s = shopper()
-    assert s.cart() == {"restaurant_id": None, "restaurant_name": None, "items": [], "total": 0, "eta_minutes": None, "problems": []}
+    assert s.cart() == {"restaurant_id": None, "restaurant_name": None, "items": [], "total": 0, "eta_minutes": None, "outside_delivery_area": False, "problems": []}
     assert s.add().json()["total"] == 343
     assert s.add(quantity=2).json()["items"][0]["quantity"] == 3
     assert s.add(quantity=2, mode="set").json()["total"] == 686  # "make it two"
@@ -222,14 +222,34 @@ def test_restaurant_closing_blocks_preview_and_place(shopper, db, change_row, or
     assert order_count(s) == 0
 
 
-def test_other_cities_are_refused(shopper):
-    refused(shopper(city="Pune").add(), "WRONG_CITY")
+def test_another_city_can_be_carted_with_a_warning_but_never_ordered(shopper, order_count):
+    s = shopper(city="Pune")
+    added = s.add()
+    assert added.status_code == 200
+    cart = added.json()
+    assert cart["outside_delivery_area"] is True
+    assert "Bengaluru" in cart["problems"][0] and "Pune" in cart["problems"][0]
+    assert cart["total"] == 343 and cart["eta_minutes"] is None
+    refused(s.post("/api/orders/preview"), "WRONG_CITY")
+    assert order_count(s) == 0
+
+
+def test_other_checks_still_apply_in_another_city(shopper, db):
+    s = shopper(city="Pune", diet="veg", allergens=["dairy"])
+    refused(s.add(pick(db, Dish.allergens.contains(["dairy"])).id), "ALLERGEN_BLOCKED")
+    refused(s.add(pick(db, Dish.veg_type == "nonveg", ~Dish.allergens.contains(["dairy"])).id), "DIET_BLOCKED")
+    refused(shopper(city="Pune").add(pick(db, is_open=False).id), "RESTAURANT_CLOSED")
+    assert s.cart()["items"] == []
+
+
+def test_moving_city_after_the_preview_blocks_the_order(shopper, order_count):
     s = shopper()
     s.add()
     preview = s.preview()
     s.profile(city="Pune")
     refused(s.place(preview["confirmation_id"]), "WRONG_CITY")
-    assert s.cart()["eta_minutes"] is None
+    assert order_count(s) == 0
+    assert s.cart()["outside_delivery_area"] is True
 
 
 # --- Preview and place --------------------------------------------------------------------

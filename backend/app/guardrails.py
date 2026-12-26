@@ -104,13 +104,17 @@ def check_dish(dish, diet: str, allergens: Iterable[str]) -> Block | None:
     return None
 
 
-def check_restaurant(restaurant, city: str) -> Block | None:
-    """Return why this person may not order from the restaurant, or None if they may."""
+def check_city(restaurant, city: str) -> Block | None:
+    """The cart allows another city, with a warning. Preview and place refuse it."""
     if restaurant.city != city:
         return Block(
             "WRONG_CITY",
-            f"{restaurant.name} is in {restaurant.city}, but your address is in {city}",
+            f"{restaurant.name} is in {restaurant.city} and can't deliver to your address in {city}",
         )
+    return None
+
+
+def check_open(restaurant) -> Block | None:
     if not restaurant.is_open:
         return Block("RESTAURANT_CLOSED", f"{restaurant.name} is closed right now")
     return None

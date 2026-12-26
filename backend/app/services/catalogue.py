@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 from app.guardrails import (
     Diner,
     UnknownAllergen,
+    check_city,
     check_dish,
-    check_restaurant,
+    check_open,
     normalise_allergens,
     travel_minutes,
 )
@@ -136,7 +137,7 @@ def get_menu(db: Session, diner: Diner, restaurant_id: str) -> MenuOut:
     if restaurant is None:
         raise ShopError("RESTAURANT_NOT_FOUND", f"There is no restaurant {restaurant_id}")
 
-    blocked = check_restaurant(restaurant, diner.city)
+    blocked = check_city(restaurant, diner.city) or check_open(restaurant)
     # A delivery time from another city would be meaningless.
     travel = travel_minutes(restaurant, diner.city) if restaurant.city == diner.city else None
 

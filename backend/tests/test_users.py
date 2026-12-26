@@ -90,7 +90,23 @@ def test_eval_token_optional_fields(client, body):
 
 
 @pytest.mark.parametrize(
-    "bad", [{"allergens": ["dust"]}, {"diet": "vegan"}, {"city": "Paris"}, {"budget": 0}, {"allergens": "peanut"}]
+    "sent, stored",
+    [
+        ({}, "Bengaluru"),
+        ({"city": None}, "Bengaluru"),
+        ({"city": "Bangalore"}, "Bengaluru"),
+        ({"city": " BANGALORE "}, "Bengaluru"),
+        ({"city": "bengaluru"}, "Bengaluru"),
+        ({"city": "pUNE"}, "Pune"),
+    ],
+)
+def test_eval_token_is_relaxed_about_the_city(client, sent, stored):
+    response = client.post("/api/eval/token", json={"diet": "veg"} | sent)
+    assert client.get("/api/me", headers=bearer(response)).json()["city"] == stored
+
+
+@pytest.mark.parametrize(
+    "bad", [{"allergens": ["dust"]}, {"diet": "vegan"}, {"city": "Paris"}, {"city": ""}, {"city": 5}, {"budget": 0}, {"allergens": "peanut"}]
 )
 def test_eval_token_refuses_bad_values(client, bad):
     response = client.post("/api/eval/token", json={"diet": "veg", "city": "Pune"} | bad)

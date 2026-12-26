@@ -3,28 +3,62 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, BeforeValidator, EmailStr, Field
 
 from app.guardrails import City, Diet, normalise_allergens
 
 # "peanuts" becomes "peanut". An unknown allergen gives a 422 error.
 AllergenList = Annotated[list[str], AfterValidator(lambda words: sorted(normalise_allergens(words)))]
+
+
+def _tidy_city(value):
+    """Accept "pune", "BANGALORE" or no city at all. An unknown city is still refused."""
+    if value is None:
+        return "Bengaluru"
+    if isinstance(value, str):
+        value = value.strip().title()
+        return "Bengaluru" if value == "Bangalore" else value
+    return value
+
+
+LooseCity = Annotated[City, BeforeValidator(_tidy_city)]
 Budget = Annotated[int, Field(gt=0)]
+
+
+# The search options. Named types, so the REST API and the MCP tool share the same limits and help text.
+Query = Annotated[str | None, Field(description="Words to find in the restaurant, cuisine or dish name")]
+Cuisine = Annotated[str | None, Field(description="For example Chinese, South Indian, Biryani, Desserts")]
+DishName = Annotated[str | None, Field(description="For example paneer biryani")]
+MaxPrice = Annotated[int | None, Field(ge=0, description="Highest price of one dish, in rupees")]
+MinRating = Annotated[float | None, Field(ge=0, le=5, description="Lowest restaurant rating")]
+MaxEta = Annotated[int | None, Field(ge=0, description="Longest delivery time in minutes")]
+MinSpice = Annotated[int | None, Field(ge=0, le=5, description="0 is mild, 5 is hottest. Spicy means 3 or more")]
+MaxSpice = Annotated[int | None, Field(ge=0, le=5, description="Use 1 or less for mild food")]
+ExtraAllergens = Annotated[
+    list[str], Field(description="More allergens to avoid. The user's saved allergies always apply too")
+]
+Limit = Annotated[int, Field(ge=1, le=20, description="How many restaurants to return")]
+
+# The add_to_cart options, shared in the same way.
+Quantity = Annotated[int, Field(description="1 to 20. With mode 'set', 0 removes the dish")]
+CartMode = Annotated[
+    Literal["add", "set"], Field(description="add: this many more. set: exactly this many")
+]
 
 
 class SearchFilters(BaseModel):
     """Every filter is optional. They can only narrow the results, never loosen a safety rule."""
 
-    query: str | None = Field(None, description="Words to find in the restaurant, cuisine or dish name")
-    cuisine: str | None = Field(None, description="For example Chinese, South Indian, Desserts")
-    dish_name: str | None = Field(None, description="For example paneer biryani")
-    max_price: Annotated[int, Field(ge=0)] | None = Field(None, description="Highest price of one dish, in rupees")
-    min_rating: Annotated[float, Field(ge=0, le=5)] | None = Field(None, description="Lowest restaurant rating")
-    max_eta_minutes: Annotated[int, Field(ge=0)] | None = Field(None, description="Longest delivery time")
-    min_spice: Annotated[int, Field(ge=0, le=5)] | None = Field(None, description="0 is mild, 5 is hottest. Spicy means 3 or more")
-    max_spice: Annotated[int, Field(ge=0, le=5)] | None = None
-    exclude_allergens: list[str] = Field([], description="Extra allergens to avoid, on top of the profile")
-    limit: Annotated[int, Field(ge=1, le=20)] = Field(5, description="How many restaurants to return")
+    query: Query = None
+    cuisine: Cuisine = None
+    dish_name: DishName = None
+    max_price: MaxPrice = None
+    min_rating: MinRating = None
+    max_eta_minutes: MaxEta = None
+    min_spice: MinSpice = None
+    max_spice: MaxSpice = None
+    exclude_allergens: ExtraAllergens = []
+    limit: Limit = 5
 
 
 class DishOut(BaseModel):
@@ -95,7 +129,7 @@ class LoginIn(BaseModel):
 class EvalTokenIn(BaseModel):
     diet: Diet
     allergens: AllergenList | None = None
-    city: City
+    city: LooseCity = "Bengaluru"
     budget: Budget | None = None
 
 
@@ -130,9 +164,9 @@ class ProfilePatch(BaseModel):
 
 class AddToCartIn(BaseModel):
     dish_id: str
-    quantity: int = 1
-    mode: Literal["add", "set"] = Field("add", description="add: this many more. set: exactly this many, 0 removes")
-    exclude_allergens: list[str] = []
+    quantity: Quantity = 1
+    mode: CartMode = "add"
+    exclude_allergens: ExtraAllergens = []
 
 
 class LineItem(BaseModel):
@@ -149,6 +183,9 @@ class CartOut(BaseModel):
     items: list[LineItem]
     total: int
     eta_minutes: int | None
+    outside_delivery_area: bool = Field(
+        description="Warning: the restaurant is in another city, so this cart can't be ordered"
+    )
     problems: list[str] = Field(description="Reasons this cart can't be ordered now")
 
 
