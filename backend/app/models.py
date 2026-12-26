@@ -1,12 +1,20 @@
 """Database tables."""
 
-from sqlalchemy import ForeignKey, String
+from datetime import UTC, datetime
+
+from sqlalchemy import DateTime, ForeignKey, String
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from app.guardrails import Diner
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
 
 class Base(DeclarativeBase):
-    pass
+    type_annotation_map = {datetime: DateTime(timezone=True)}
 
 
 class Restaurant(Base):
@@ -41,3 +49,33 @@ class Dish(Base):
     rating: Mapped[float]
 
     restaurant: Mapped[Restaurant] = relationship()
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    email: Mapped[str | None] = mapped_column(unique=True)  # eval users have none
+    password_hash: Mapped[str | None]
+    diet: Mapped[str]
+    allergens: Mapped[list[str]] = mapped_column(ARRAY(String))
+    city: Mapped[str]
+    address: Mapped[str]
+    budget: Mapped[int | None]
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    @property
+    def diner(self) -> Diner:
+        """The part of the profile that the safety rules use."""
+        return Diner(city=self.city, diet=self.diet, allergens=frozenset(self.allergens))
+
+
+class Token(Base):
+    """Only a hash is stored, so a leaked database does not leak working tokens."""
+
+    __tablename__ = "tokens"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    expires_at: Mapped[datetime]

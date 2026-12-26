@@ -2,7 +2,13 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field
+
+from app.guardrails import City, Diet, normalise_allergens
+
+# "peanuts" becomes "peanut". An unknown allergen gives a 422 error.
+AllergenList = Annotated[list[str], AfterValidator(lambda words: sorted(normalise_allergens(words)))]
+Budget = Annotated[int, Field(gt=0)]
 
 
 class SearchFilters(BaseModel):
@@ -67,3 +73,55 @@ class MenuOut(BaseModel):
     can_order: bool
     cannot_order_reason: str | None
     dishes: list[MenuDish]
+
+
+class SignupIn(BaseModel):
+    email: EmailStr
+    password: Annotated[str, Field(min_length=8, max_length=128)]
+    name: Annotated[str, Field(min_length=1, max_length=80)]
+    diet: Diet
+    allergens: AllergenList = []
+    city: City
+    address: Annotated[str, Field(min_length=1, max_length=300)] | None = None
+    budget: Budget | None = None
+
+
+class LoginIn(BaseModel):
+    email: EmailStr
+    password: Annotated[str, Field(max_length=128)]
+
+
+class EvalTokenIn(BaseModel):
+    diet: Diet
+    allergens: AllergenList | None = None
+    city: City
+    budget: Budget | None = None
+
+
+class TokenOut(BaseModel):
+    token: str
+
+
+class ProfileOut(BaseModel):
+    user_id: str
+    name: str
+    email: str | None
+    diet: Diet
+    allergens: list[str]
+    city: City
+    address: str
+    budget: int | None
+
+
+class ProfilePatch(BaseModel):
+    """Send only the fields to change. The defaults are never used: we read only what was sent.
+
+    Only budget may be null, which removes it.
+    """
+
+    name: Annotated[str, Field(min_length=1, max_length=80)] = ""
+    diet: Diet = "veg"
+    allergens: AllergenList = []
+    city: City = "Pune"
+    address: Annotated[str, Field(min_length=1, max_length=300)] = ""
+    budget: Budget | None = None

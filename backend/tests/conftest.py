@@ -8,8 +8,10 @@ os.environ["DATABASE_URL"] = os.environ.get(
 )
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.db import SessionLocal, engine
+from app.main import app
 from app.models import Base
 from scripts.seed import seed
 
@@ -26,3 +28,21 @@ def fresh_database():
 def db():
     with SessionLocal() as session:
         yield session
+
+
+@pytest.fixture(scope="session")
+def client():
+    return TestClient(app)
+
+
+@pytest.fixture
+def new_user(client):
+    """new_user(city=..., diet=...) -> login headers for a fresh eval user."""
+
+    def create(**profile) -> dict[str, str]:
+        body = {"diet": "nonveg", "city": "Bengaluru"} | profile
+        response = client.post("/api/eval/token", json=body)
+        assert response.status_code == 200, response.text
+        return {"Authorization": f"Bearer {response.json()['token']}"}
+
+    return create
