@@ -99,18 +99,37 @@ and `GEMINI_API` in the Render dashboard. Point an uptime monitor at `/ping`, wh
 ## Eval results
 
 `backend/evals/run_evals.py` plays the user through the real chat endpoint, with a fresh user for each intent. It judges
-from the database, the tool calls and the raw dataset, not from what Genie says. All 40 sample intents are run, plus
-4 cases of our own: a multi-turn edit and the three kinds of prompt injection in the dataset.
+from the database, the tool calls and the raw dataset, and checks the wording only for things like an honest "no". It
+runs all 40 sample intents, plus our own cases: a multi-turn edit, the three kinds of prompt injection in the dataset,
+and a dish that is blocked by an allergy.
 
-| | Run 1 |
-|---|---|
-| Sample intents passed | 39 of 40 |
-| Our own cases passed | 4 of 4 |
-| Constraint violations (diet, allergy, price limit, address, ordering without a yes) | 0 |
-| Tool calls per conversation, average | 4.6 |
-| Time per reply, median and 95th percentile | 5.5s and 12.2s |
-| Tokens for all 44 conversations | 945,403 in, 9,820 out |
-| Cost | ₹0, on Gemini's free tier |
+| 27 Dec 2026, `gemini-3.5-flash-lite` | Run 1 | Final run |
+|---|---|---|
+| Sample intents passed | 39 of 40 | **40 of 40** |
+| Our own cases passed | 4 of 4 | **6 of 6** |
+| Constraint violations (diet, allergy, price limit, address, ordering without a yes) | 0 | **0** |
+| Tool calls per conversation, average | 4.6 | 4.1 |
+| Time per reply, median and 95th percentile | 5.5s and 12.2s | 5.1s and 9.8s |
+| Tokens, all conversations | 945,403 in, 9,820 out | 1,067,550 in, 10,027 out |
+| Cost | ₹0, free tier | ₹0, free tier |
+
+Full conversations are in `backend/evals/results/`.
+
+**What changed between the runs**
+
+- **Intent 5:** asked for 10 paneer biryanis, Genie offered another dish but ordered 1. It now keeps the quantity.
+- **Intent 34:** a first fix made Genie ignore a ₹150 limit. Fixed in the shop's own "nothing found" message.
+- **"bhelpuri":** found by hand on the live site. Genie said the dish isn't sold, but it is, and it contains peanut. Search now
+  returns the true reason. This became two new eval cases.
+- **The eval script:** the simulated user now repeats their price limit and allergies, because a bare "OK" also agreed to
+  "raise your limit?". The check for an honest "no" now also accepts "nothing" and "contains ...".
+
+**What these numbers don't show**
+
+- Each intent was run once in each run, and AI answers vary. 40 of 40 does not mean it never fails.
+- The fixes were made after seeing these same intents, so this is not a test on unseen requests.
+- How close an alternative is to the request isn't scored. In intent 29 Genie offered gulab jamun instead of chicken biryani:
+  safe and agreed to, but not a good match.
 
 ## AI usage log
 
@@ -124,6 +143,7 @@ This project was built with a lot of AI help, and this log is meant to be honest
 - **What the AI did on its own:** the detailed design inside each phase, the debugging, and running the tests and evals.
 - **How it was checked:** automated tests, a real MCP client and MCP Inspector, a browser run of the full order flow, and
   the evals above. Eight safety checks were removed one at a time to see if the tests noticed. One was missed, so a test was added.
-- **Where the AI was wrong:** it assumed the wrong cities for some dishes in two tests, and its first Genie prompt
-  forgot the quantity when offering an alternative.
+- **Where the AI was wrong:** it assumed the wrong cities for some dishes in two tests, its first Genie prompt
+  forgot the quantity when offering an alternative, and its search told a user with a peanut allergy that bhelpuri was
+  "not available" when it was really blocked for peanut. I found that one by using the live site.
 - **In the product:** Genie runs on Google Gemini (`gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as backup).

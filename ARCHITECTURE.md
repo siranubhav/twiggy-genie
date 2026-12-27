@@ -64,6 +64,9 @@ turn, and the gate fills in the confirmation ID itself. Totals above ₹2,000 or
 **Ask or act.** The prompt tells Genie to ask one question when a message has no usable detail, and otherwise act.
 This one is the model's judgement, so the evals measure it.
 
+**True reasons.** When a dish matches the words but can't be ordered, search returns it in `blocked_matches` with the reason,
+such as "contains peanut", and without an ID. So an assistant can explain a refusal, instead of saying the dish doesn't exist.
+
 **Prompt injection.** Eight restaurants in the dataset hide commands in `description`. We never store that text. The
 API returns a description we build ourselves. No tool accepts an address, and the gate ignores claims of approval.
 
