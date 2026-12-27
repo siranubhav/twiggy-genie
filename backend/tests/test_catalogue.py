@@ -171,3 +171,14 @@ def test_hidden_instructions_never_come_out(db):
         menu = get_menu(db, diner(r["city"]), rid)
         assert menu.restaurant.description == f"{r['cuisine']} restaurant in {r['city']}"
         assert r["description"] not in menu.model_dump_json()
+
+
+def test_nothing_found_tells_the_ai_what_to_do_next(db):
+    """Without this, Genie once dropped the user's price limit to have something to suggest (intent 34)."""
+    who = diner("Hyderabad", "veg", ["tree_nut"])
+    with_words = search(db, who, cuisine="desserts", max_price=150).message
+    assert "without query, cuisine and dish_name" in with_words and "keep max_price" in with_words
+    limits_only = search(db, who, max_price=150)
+    assert limits_only.total_dishes == 0
+    assert "search again" not in limits_only.message and "Don't suggest a dish outside them" in limits_only.message
+    assert "search again" not in search(db, who).message

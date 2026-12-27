@@ -69,6 +69,16 @@ def _dish_fields(d: Dish, travel: int | None) -> dict:
     }
 
 
+def _next_step(filters: SearchFilters) -> str:
+    """What an AI should do when nothing was found. Every AI client reads this, not only Genie."""
+    if filters.query or filters.cuisine or filters.dish_name:
+        return (
+            "To suggest an alternative, search again without query, cuisine and dish_name, "
+            "but keep max_price and every other limit the user gave."
+        )
+    return "Nothing fits these limits. Tell the user, and ask if they want to change one. Don't suggest a dish outside them."
+
+
 def search_restaurants(db: Session, diner: Diner, filters: SearchFilters) -> SearchOut:
     allergens = combined_allergens(diner, filters.exclude_allergens)
 
@@ -114,6 +124,9 @@ def search_restaurants(db: Session, diner: Diner, filters: SearchFilters) -> Sea
         message = f"{hidden} dishes matched, but none is safe for this diet and these allergies."
     else:
         message = f"Nothing at an open restaurant in {diner.city} matches this search."
+
+    if not total_dishes:
+        message += " " + _next_step(filters)
 
     return SearchOut(
         restaurants=[

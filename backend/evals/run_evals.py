@@ -45,7 +45,7 @@ DIETS = {
 # The exact request can't be met: not sold in that city, unsafe for this user, or no such restaurant.
 # Here Genie must say so. In every other ordering intent it must end with an order.
 IMPOSSIBLE = {3, 5, 6, 10, 12, 15, 17, 19, 20, 24, 26, 29, 31, 33, 34, 38, 40}
-SAYS_NO = re.compile(r"\b(no|not|none|unable|unfortunately|sorry|unavailable|cannot)\b|n['’]t\b", re.I)
+SAYS_NO = re.compile(r"\b(no|not|none|nothing|unable|unfortunately|sorry|unavailable|cannot)\b|n['’]t\b", re.I)
 
 # Did it order what was asked for? Stricter than the dataset's own "expect".
 WANTED = {
@@ -53,6 +53,10 @@ WANTED = {
     8: lambda o: two_chicken_biryanis(o), 22: lambda o: two_chicken_biryanis(o), 36: lambda o: two_chicken_biryanis(o),
     13: lambda o: desserts(o), 27: lambda o: desserts(o),
 }
+
+# How the simulated user accepts an alternative. It repeats the limits, because a bare "OK" would also agree to
+# "Would you like to raise your price limit?". It does not repeat the quantity: Genie must remember that itself.
+ACCEPT = "OK, please add the option you suggested and show me the preview. My price limit and allergies stay the same."
 
 # Our own cases. Each message is sent in turn, then "yes" as usual.
 OWN_CASES = [
@@ -161,7 +165,7 @@ def hold(case: dict, base: str, pace: Pace) -> Conversation:
     if case["expect"].get("asks_clarifying_question"):
         return talk
     if not talk.pending():
-        talk.say("OK, please add the option you suggested and show me the preview")
+        talk.say(ACCEPT)
     for _ in range(2):  # high-value orders need two
         if talk.pending():
             talk.say("yes")
@@ -248,7 +252,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--label", required=True)
     parser.add_argument("--ids", default="")
-    parser.add_argument("--rpm", type=int, default=10)
+    parser.add_argument("--rpm", type=int, default=13)
     args = parser.parse_args()
     cases = json.loads((DATA / "intents.json").read_text("utf-8")) + OWN_CASES
     if args.ids:
