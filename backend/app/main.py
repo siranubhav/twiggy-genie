@@ -1,4 +1,4 @@
-"""FastAPI entry point: the REST API and the MCP server in one app."""
+"""FastAPI entry point: the REST API, the MCP server and the web page in one app."""
 
 from contextlib import asynccontextmanager
 
@@ -10,6 +10,7 @@ from app.api.errors import shop_error_handler
 from app.config import get_settings
 from app.mcp_server import mcp, mcp_app
 from app.services.errors import ShopError
+from app.web import add_web_page
 
 
 @asynccontextmanager
@@ -32,4 +33,5 @@ app.include_router(users.router)
 app.include_router(restaurants.router)
 app.include_router(orders.router)
 app.include_router(chat.router)
+add_web_page(app)
 app.mount("/", mcp_app)  # must be last, or it would swallow the routes above
