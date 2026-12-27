@@ -90,11 +90,22 @@ class RestaurantMatch(RestaurantOut):
     dishes: list[DishOut]
 
 
+class BlockedMatch(BaseModel):
+    """A dish that matches the user's words but can't be ordered. It has no dish ID on purpose."""
+
+    dish_name: str
+    reason: str
+    restaurants: list[str]
+
+
 class SearchOut(BaseModel):
     restaurants: list[RestaurantMatch]
     total_restaurants: int
     total_dishes: int
     hidden_unsafe_dishes: int = Field(description="Dishes that matched but break the user's diet or allergies")
+    blocked_matches: list[BlockedMatch] = Field(
+        description="Dishes that match the words but can't be ordered, and why. Explain the reason. Never offer them"
+    )
     message: str
 
 

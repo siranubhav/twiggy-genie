@@ -111,7 +111,8 @@ def search_restaurants(
 ) -> SearchOut:
     """Find open restaurants in the user's city, each with a few matching dishes they can safely eat.
 
-    The user's diet and allergies are always applied. If nothing matches, `message` says why.
+    The user's diet and allergies are always applied. `blocked_matches` lists dishes that exist but can't be
+    ordered, and why. Tell the user that reason, and never offer those dishes. `message` says what to do next.
     """
     filters = SearchFilters(
         query=query, cuisine=cuisine, dish_name=dish_name, max_price=max_price, min_rating=min_rating,

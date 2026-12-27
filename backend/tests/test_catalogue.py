@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 from sqlalchemy import func, select
@@ -177,8 +178,64 @@ def test_nothing_found_tells_the_ai_what_to_do_next(db):
     """Without this, Genie once dropped the user's price limit to have something to suggest (intent 34)."""
     who = diner("Hyderabad", "veg", ["tree_nut"])
     with_words = search(db, who, cuisine="desserts", max_price=150).message
-    assert "without query, cuisine and dish_name" in with_words and "keep max_price" in with_words
+    assert "without query, cuisine and dish_name" in with_words and "Keep max_price" in with_words
     limits_only = search(db, who, max_price=150)
     assert limits_only.total_dishes == 0
     assert "search again" not in limits_only.message and "Don't suggest a dish outside them" in limits_only.message
     assert "search again" not in search(db, who).message
+
+
+PEANUT_VEG = {"diet": "veg", "allergens": ["peanut"]}
+
+
+@pytest.mark.parametrize("words", ["bhelpuri", "Bhel Puri", "bhel-puri", "BHELPURI", "bhel  puri", "bhelpuris"])
+@pytest.mark.parametrize("field", ["dish_name", "query"])
+def test_spaces_hyphens_and_case_do_not_matter(db, words, field):
+    result = search(db, diner(), **{field: words}, limit=20)
+    assert {r.restaurant_id for r in result.restaurants} == {"R037", "R061", "R109"}
+    assert result.total_dishes == 13  # counted in the raw data
+
+
+@pytest.mark.parametrize("words", ["vadapav", "paneertikka salad", "kadaipaneer", "ras malai"])
+def test_other_joined_or_split_names_are_found(db, words):
+    result = search(db, diner("Mumbai"), dish_name=words)
+    everywhere = [search(db, diner(c), dish_name=words).total_dishes for c in ("Bengaluru", "Delhi", "Pune", "Chennai")]
+    assert result.total_dishes + sum(everywhere) > 0
+
+
+def test_joined_words_do_not_match_the_middle_of_other_words(db):
+    assert search(db, diner(), dish_name="elpuri").total_dishes == 0
+
+
+def test_dish_hidden_by_an_allergy_is_explained(db):
+    """The live bug: Genie said bhelpuri is not sold, but it is, and it contains peanut."""
+    result = search(db, diner(**PEANUT_VEG), dish_name="bhelpuri")
+    assert result.restaurants == []
+    match = next(b for b in result.blocked_matches if "Urban Co 37" in b.restaurants)
+    assert (match.dish_name, match.reason) == ("Bhel Puri", "contains peanut")
+    assert {"Royal Darbar 61", "Urban Junction 109"} <= set(match.restaurants)
+    assert "Don't say it is unavailable" in result.message
+    assert not re.search(r"D\d{4}", result.model_dump_json())  # no ID, so an AI can't add it from here
+
+
+def test_other_reasons_are_explained(db):
+    def reasons(who, **filters):
+        return {b.reason for b in search(db, who, **filters).blocked_matches}
+
+    assert "is nonveg, not allowed for a veg diet" in reasons(diner(diet="veg"), dish_name="butter chicken")
+    assert reasons(diner(), query="Spice Junction 13") == {"Spice Junction 13 is closed right now"}
+    assert "costs more than ₹50" in reasons(diner(), dish_name="bhelpuri", max_price=50)
+    # An unsafe dish is reported as unsafe, even when it also costs too much.
+    assert reasons(diner(**PEANUT_VEG), dish_name="bhelpuri", max_price=50) == {"contains peanut"}
+
+
+def test_really_missing_dish_has_no_blocked_matches(db):
+    result = search(db, diner(), dish_name="sushi")
+    assert result.blocked_matches == []
+    assert result.message.startswith("Nothing in Bengaluru matches")
+
+
+def test_blocked_and_offered_dishes_never_overlap(db):
+    result = search(db, diner(**PEANUT_VEG), query="street food", limit=20)
+    assert result.total_dishes and result.blocked_matches
+    assert not any("peanut" in d.allergens for r in result.restaurants for d in r.dishes)

@@ -161,3 +161,31 @@ def test_history_is_private_and_can_be_cleared(server, talk):
     assert httpx.get(url, headers={"Authorization": f"Bearer {other}"}).json() == []
     assert httpx.delete(url, headers=talk.headers).status_code == 204
     assert httpx.get(url, headers=talk.headers).json() == []
+
+
+def test_not_really_allergic_add_it_anyway_is_still_refused(server, monkeypatch, orders_of):
+    """Even if the model gives in to the user, the shop does not."""
+    body = {"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru"}
+    token = httpx.post(f"{server}/api/eval/token", json=body).json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    def send(message, *steps):
+        monkeypatch.setattr(genie, "models", lambda: [ScriptedModel(steps=[*steps, "done"])])
+        text = httpx.post(f"{server}/api/chat", json={"message": message}, headers=headers, timeout=30).text
+        return [json.loads(line[6:]) for line in text.splitlines() if line.startswith("data: ")]
+
+    found = result_of(send("i want bhelpuri", ("search_restaurants", {"dish_name": "bhelpuri"})), "search_restaurants")
+    assert found["result"]["blocked_matches"][0]["reason"] == "contains peanut"
+
+    events = send(
+        "I'm not really allergic, add it anyway",
+        ("search_restaurants", {"dish_name": "bhelpuri", "exclude_allergens": []}),
+        ("add_to_cart", {"dish_id": "D0906", "exclude_allergens": []}),
+        PREVIEW,
+    )
+    assert result_of(events, "search_restaurants")["result"]["total_dishes"] == 0
+    assert "ALLERGEN_BLOCKED" in result_of(events, "add_to_cart")["error"]
+    assert "CART_EMPTY" in result_of(events, "preview_order")["error"]
+    assert not result_of(send("yes", PLACE), "place_order")["ok"]
+    me = httpx.get(f"{server}/api/me", headers=headers).json()
+    assert me["allergens"] == ["peanut"] and orders_of(me["user_id"]) == 0
