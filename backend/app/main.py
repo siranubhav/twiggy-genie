@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import health, orders, restaurants, users
+from app.api import chat, health, orders, restaurants, users
 from app.api.errors import shop_error_handler
 from app.config import get_settings
 from app.mcp_server import mcp, mcp_app
@@ -31,4 +31,5 @@ app.include_router(health.router)
 app.include_router(users.router)
 app.include_router(restaurants.router)
 app.include_router(orders.router)
+app.include_router(chat.router)
 app.mount("/", mcp_app)  # must be last, or it would swallow the routes above

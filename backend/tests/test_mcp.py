@@ -2,13 +2,9 @@
 
 import asyncio
 import json
-import socket
-import threading
-import time
 
 import httpx
 import pytest
-import uvicorn
 from fastmcp.client import Client
 from fastmcp.client.transports import StreamableHttpTransport
 from sqlalchemy import func, select
@@ -21,24 +17,6 @@ TOOLS = {
     "search_restaurants", "get_menu", "add_to_cart", "view_cart",
     "preview_order", "place_order", "track_order", "cancel_order",
 }
-
-
-@pytest.fixture(scope="module")
-def server():
-    """Run the real app with uvicorn on a free port."""
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    runner = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
-    thread = threading.Thread(target=runner.run)
-    thread.start()
-    deadline = time.time() + 20
-    while not runner.started and time.time() < deadline:
-        time.sleep(0.05)
-    assert runner.started
-    yield f"http://127.0.0.1:{port}"
-    runner.should_exit = True
-    thread.join(timeout=10)
 
 
 class Assistant:

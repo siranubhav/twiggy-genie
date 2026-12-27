@@ -27,6 +27,16 @@ class Settings(BaseSettings):
     )
     frontend_origin: str = "http://localhost:5173"  # the only website whose pages may call us
 
+    # Genie. Without a key the shop and the MCP server still work.
+    gemini_api_key: str = Field("", validation_alias=AliasChoices("GEMINI_API", "GEMINI_API_KEY"))
+    llm_model: str = "gemini-3.5-flash-lite"
+    llm_fallback_model: str = "gemini-3.1-flash-lite"  # empty means no backup
+    port: int = 8000  # Genie calls our own MCP server on this port. Render sets PORT.
+
+    @property
+    def mcp_url(self) -> str:
+        return f"http://127.0.0.1:{self.port}/mcp"
+
     @property
     def public_host(self) -> str:
         return urlsplit(self.public_base_url).netloc

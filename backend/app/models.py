@@ -110,6 +110,16 @@ class Confirmation(Base):
     used_at: Mapped[datetime | None]
 
 
+class Chat(Base):
+    """Genie's memory of one user's conversation, and the preview waiting for their yes."""
+
+    __tablename__ = "chats"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    messages: Mapped[list] = mapped_column(JSONB)
+    pending: Mapped[dict | None] = mapped_column(JSONB)
+
+
 class Order(Base):
     __tablename__ = "orders"
 
