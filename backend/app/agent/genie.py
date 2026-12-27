@@ -126,8 +126,9 @@ async def run_turn(user: User, token: str, text: str) -> AsyncIterator[dict]:
         _save_chat(user.id, history, gate.dump())
         yield {
             "type": "error",
-            "message": "Genie is busy or over its free limit right now. Nothing was ordered unless you "
-            "see an order below. Please try again in a minute.",
+            "message": "Genie can't answer right now. Please try again in a minute. If that doesn't help, its "
+            "free AI limit for today is used up, and it resets around 1:30 PM India time. Your cart is "
+            "saved. If you had just said yes, check Latest order before trying again.",
         }
         return
     _save_chat(user.id, history + new_messages, gate.dump())
