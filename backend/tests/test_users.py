@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from app.models import Token, User, utcnow
+from scripts.seed import DEMO_PASSWORD, seed_demo_users
 
 SIGNUP = {"password": "correct horse", "name": "Asha", "diet": "veg", "allergens": ["Peanuts"], "city": "Pune"}
 
@@ -147,3 +148,13 @@ def test_search_and_menu_over_http(client, new_user):
     missing = client.get("/api/restaurants/R999/menu", headers=headers)
     assert missing.status_code == 404 and missing.json()["error"] == "RESTAURANT_NOT_FOUND"
     assert client.get("/api/restaurants", headers=headers, params={"exclude_allergens": "dust"}).status_code == 422
+
+
+def test_demo_accounts_are_repeatable(client, db):
+    seed_demo_users(db)
+    login = {"email": "veg@twiggy.example.com", "password": DEMO_PASSWORD}
+    headers = {"Authorization": f"Bearer {client.post('/api/auth/login', json=login).json()['token']}"}
+    client.patch("/api/me", json={"diet": "nonveg", "budget": 5}, headers=headers)
+    seed_demo_users(db)
+    profile = client.get("/api/me", headers=headers).json()
+    assert (profile["diet"], profile["allergens"], profile["budget"]) == ("veg", ["peanut"], None)

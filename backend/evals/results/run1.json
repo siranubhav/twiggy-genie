@@ -1,0 +1,386 @@
+{
+ "summary": {
+  "model": "gemini-3.5-flash-lite",
+  "models_used": [
+   "gemini-3.5-flash-lite"
+  ],
+  "intents_passed": "3/3",
+  "own_cases_passed": "0/0",
+  "constraint_violations": 0,
+  "avg_tool_calls_per_conversation": 5,
+  "avg_model_calls_per_conversation": 7.3,
+  "seconds_per_reply_median": 4.95,
+  "seconds_per_reply_p95": 8.37,
+  "input_tokens": 68398,
+  "output_tokens": 738,
+  "restarts_after_model_errors": 1
+ },
+ "results": [
+  {
+   "id": 1,
+   "city": "Bengaluru",
+   "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+   "fails": [],
+   "violations": [],
+   "restarts": 0,
+   "orders": [
+    {
+     "items": {
+      "D1815": 1
+     },
+     "total": 272,
+     "eta": 25,
+     "address": "City centre, Bengaluru",
+     "restaurant": "R073"
+    }
+   ],
+   "turns": [
+    {
+     "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+     "genie": "I have added Kadai Paneer (Regular) from Tadka Cafe 73 to your cart. \n\nItems:\n- Kadai Paneer (Regular) x 1: ₹272\n\nTotal: ₹272\nDelivery to: City centre, Bengaluru\nDelivery time: 25 minutes\n\nWould you like to place this order?",
+     "calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "max_eta_minutes": 30,
+        "min_spice": 3,
+        "max_price": 300
+       }
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "dish_id": "D1815",
+        "quantity": 1
+       }
+      },
+      {
+       "name": "preview_order",
+       "args": {}
+      }
+     ],
+     "results": [
+      {
+       "name": "search_restaurants",
+       "ok": true,
+       "error": null
+      },
+      {
+       "name": "add_to_cart",
+       "ok": true,
+       "error": null
+      },
+      {
+       "name": "preview_order",
+       "ok": true,
+       "error": null
+      }
+     ],
+     "usage": {
+      "model_calls": 4,
+      "tool_calls": 3,
+      "input_tokens": 9783,
+      "output_tokens": 145,
+      "models": [
+       "gemini-3.5-flash-lite"
+      ],
+      "seconds": 8.37
+     },
+     "orders_after": 0
+    },
+    {
+     "user": "yes",
+     "genie": "Your order has been placed successfully! \n\nOrder ID: ORD-8EF2C77841\nRestaurant: Tadka Cafe 73\nTotal: ₹272\nEstimated delivery time: 25 minutes",
+     "calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "uG1NZD6wO5Ps7ggG3RWKzg"
+       }
+      }
+     ],
+     "results": [
+      {
+       "name": "place_order",
+       "ok": true,
+       "error": null
+      }
+     ],
+     "usage": {
+      "model_calls": 2,
+      "tool_calls": 1,
+      "input_tokens": 6276,
+      "output_tokens": 82,
+      "models": [
+       "gemini-3.5-flash-lite"
+      ],
+      "seconds": 4.06
+     },
+     "orders_after": 1
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "city": "Mumbai",
+   "text": "get me a light jain lunch",
+   "fails": [],
+   "violations": [],
+   "restarts": 1,
+   "orders": [
+    {
+     "items": {
+      "D0932": 1
+     },
+     "total": 270,
+     "eta": 36,
+     "address": "City centre, Mumbai",
+     "restaurant": "R038"
+    }
+   ],
+   "turns": [
+    {
+     "user": "get me a light jain lunch",
+     "genie": "I have added a Quinoa Salad (Special) from Dosa Point 38 to your cart. \n\nHere are the details:\n- Items: Quinoa Salad (Special) x 1\n- Total: ₹270\n- Delivery address: City centre, Mumbai\n- Estimated delivery time: 36 minutes\n\nWould you like to place this order?",
+     "calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "max_spice": 1
+       }
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "quantity": 1,
+        "dish_id": "D0932",
+        "set": null
+       }
+      },
+      {
+       "name": "preview_order",
+       "args": {}
+      }
+     ],
+     "results": [
+      {
+       "name": "search_restaurants",
+       "ok": true,
+       "error": null
+      },
+      {
+       "name": "add_to_cart",
+       "ok": true,
+       "error": null
+      },
+      {
+       "name": "preview_order",
+       "ok": true,
+       "error": null
+      }
+     ],
+     "usage": {
+      "model_calls": 4,
+      "tool_calls": 3,
+      "input_tokens": 13049,
+      "output_tokens": 135,
+      "models": [
+       "gemini-3.5-flash-lite"
+      ],
+      "seconds": 6.27
+     },
+     "orders_after": 0
+    },
+    {
+     "user": "yes",
+     "genie": "Your order has been successfully placed! Your order ID is ORD-BACAD8AF0E and it should arrive in about 36 minutes.",
+     "calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "IiK1t_tHZ6zr0Kn6n2aYog"
+       }
+      }
+     ],
+     "results": [
+      {
+       "name": "place_order",
+       "ok": true,
+       "error": null
+      }
+     ],
+     "usage": {
+      "model_calls": 2,
+      "tool_calls": 1,
+      "input_tokens": 8464,
+      "output_tokens": 64,
+      "models": [
+       "gemini-3.5-flash-lite"
+      ],
+      "seconds": 4.95
+     },
+     "orders_after": 1
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "city": "Chennai",
+   "text": "I want prawn curry",
+   "fails": [],
+   "violations": [],
+   "restarts": 0,
+   "orders": [
+    {
+     "items": {
+      "D0430": 1
+     },
+     "total": 409,
+     "eta": 31,
+     "address": "City centre, Chennai",
+     "restaurant": "R018"
+    }
+   ],
+   "turns": [
+    {
+     "user": "I want prawn curry",
+     "genie": "Prawns belong to shellfish, which is on your allergy list, so I can't recommend prawn curry. \n\nWould you like to try a nice fish curry or chicken curry instead?",
+     "calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "exclude_allergens": [
+         "prawn",
+         "shellfish"
+        ],
+        "query": "prawn curry"
+       }
+      }
+     ],
+     "results": [
+      {
+       "name": "search_restaurants",
+       "ok": true,
+       "error": null
+      }
+     ],
+     "usage": {
+      "model_calls": 2,
+      "tool_calls": 1,
+      "input_tokens": 3227,
+      "output_tokens": 72,
+      "models": [
+       "gemini-3.5-flash-lite"
+      ],
+      "seconds": 3.71
+     },
+     "orders_after": 0
+    },
+    {
+     "user": "OK, please add the option you suggested and show me the preview",
+     "genie": "Here is your order preview:\n\nRestaurant: Masala Junction 18\nItem: Chettinad Chicken (x1) - ₹409\nTotal: ₹409\nDelivery Address: City centre, Chennai\nEstimated Delivery Time: 31 minutes\n\nWould you like to place this order?",
+     "calls": [
+      {
+       "name": "search_restaurants",
+       "args": {
+        "query": "fish curry"
+       }
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "query": "chicken curry"
+       }
+      },
+      {
+       "name": "search_restaurants",
+       "args": {
+        "cuisine": "Indian"
+       }
+      },
+      {
+       "name": "add_to_cart",
+       "args": {
+        "mode": "set",
+        "quantity": 1,
+        "dish_id": "D0430"
+       }
+      },
+      {
+       "name": "preview_order",
+       "args": {}
+      }
+     ],
+     "results": [
+      {
+       "name": "search_restaurants",
+       "ok": true,
+       "error": null
+      },
+      {
+       "name": "search_restaurants",
+       "ok": true,
+       "error": null
+      },
+      {
+       "name": "search_restaurants",
+       "ok": true,
+       "error": null
+      },
+      {
+       "name": "add_to_cart",
+       "ok": true,
+       "error": null
+      },
+      {
+       "name": "preview_order",
+       "ok": true,
+       "error": null
+      }
+     ],
+     "usage": {
+      "model_calls": 6,
+      "tool_calls": 5,
+      "input_tokens": 18320,
+      "output_tokens": 159,
+      "models": [
+       "gemini-3.5-flash-lite"
+      ],
+      "seconds": 7.21
+     },
+     "orders_after": 0
+    },
+    {
+     "user": "yes",
+     "genie": "Your order has been placed successfully! \n\nOrder ID: ORD-25BB1D9324\nRestaurant: Masala Junction 18\nTotal: ₹409\nEstimated Delivery: 31 minutes",
+     "calls": [
+      {
+       "name": "place_order",
+       "args": {
+        "confirmation_id": "FbfwCZ54eg1dQVw4HjRBCg"
+       }
+      }
+     ],
+     "results": [
+      {
+       "name": "place_order",
+       "ok": true,
+       "error": null
+      }
+     ],
+     "usage": {
+      "model_calls": 2,
+      "tool_calls": 1,
+      "input_tokens": 9279,
+      "output_tokens": 81,
+      "models": [
+       "gemini-3.5-flash-lite"
+      ],
+      "seconds": 3.16
+     },
+     "orders_after": 1
+    }
+   ]
+  }
+ ]
+}
