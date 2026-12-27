@@ -1,5 +1,22 @@
 # Twiggy Genie
 
+- **Live app:** https://twiggy-genie-api-y3gf.onrender.com (log in with `veg@twiggy.example.com` / `twiggy-demo`, or sign up)
+- **MCP server:** `https://twiggy-genie-api-y3gf.onrender.com/mcp` (Streamable HTTP, header `Authorization: Bearer <token>`)
+- **Get a test token:** no login needed, and every call creates a fresh user
+
+  ```bash
+  curl -X POST https://twiggy-genie-api-y3gf.onrender.com/api/eval/token \
+    -H "Content-Type: application/json" \
+    -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+  ```
+
+  In PowerShell:
+
+  ```powershell
+  $body = '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+  (Invoke-RestMethod https://twiggy-genie-api-y3gf.onrender.com/api/eval/token -Method Post -ContentType application/json -Body $body).token
+  ```
+
 A small food-delivery app where an AI places the order for you, and the shop makes sure it can't place a bad one.
 
 > "order something spicy under ₹300, no peanuts, I'm vegetarian"
@@ -8,8 +25,6 @@ A small food-delivery app where an AI places the order for you, and the shop mak
 It has three parts: a **shop API**, an **MCP server** with 8 tools that any AI assistant can use, and **Genie**, a chat
 page whose agent uses those same tools. The AI is never trusted: diet, allergy, budget and confirmation rules are
 backend code. See [ARCHITECTURE.md](ARCHITECTURE.md) for how it works and why.
-
-**Live link:** not deployed yet
 
 ## Test logins
 
@@ -25,17 +40,10 @@ which needs two yeses. Click a tool call in the chat to see its input and result
 
 ## Use the MCP server
 
-1. Get a token. This creates a fresh test user every time, and needs no login:
-
-   ```bash
-   curl -X POST http://127.0.0.1:8000/api/eval/token -H "Content-Type: application/json" \
-     -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
-   ```
-
-   `allergens`, `city` and `budget` are optional. `diet` is `veg`, `jain`, `eggetarian` or `nonveg`.
-
-2. Connect any MCP client to `/mcp` (Streamable HTTP) with the header `Authorization: Bearer <token>`. To try it by
-   hand, run `npx @modelcontextprotocol/inspector@latest`.
+1. Get a token as shown at the top. `allergens`, `city` and `budget` are optional. `diet` is `veg`, `jain`,
+   `eggetarian` or `nonveg`.
+2. Connect any MCP client to the `/mcp` address with that token. To try it by hand, run
+   `npx @modelcontextprotocol/inspector@latest`.
 
 **Tools:** `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`,
 `track_order`, `cancel_order`.
